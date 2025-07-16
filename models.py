@@ -121,6 +121,29 @@ class Student:
         students = cursor.fetchall()
         conn.close()
         return students
+    
+    @staticmethod
+    def delete_all():
+        """Delete all students and their attendance records"""
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # Delete attendance records first (due to foreign key constraint)
+            cursor.execute('DELETE FROM attendance')
+            
+            # Delete all students
+            cursor.execute('DELETE FROM students')
+            
+            # Reset auto-increment counters
+            cursor.execute('DELETE FROM sqlite_sequence WHERE name IN ("students", "attendance")')
+            
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting all students: {e}")
+            return False
 
 class Attendance:
     """Attendance model"""

@@ -293,5 +293,32 @@ def test_sms():
         logging.error(f"Test SMS error: {e}")
         return jsonify({'success': False, 'message': 'Error sending test SMS'})
 
+@app.route('/delete_all_students', methods=['POST'])
+@login_required
+def delete_all_students():
+    """Delete all registered students and their data"""
+    try:
+        from models import Student
+        import shutil
+        
+        # Delete all students from database
+        success = Student.delete_all()
+        
+        if success:
+            # Also clean up face image files if they exist
+            face_images_dir = 'face_images'
+            if os.path.exists(face_images_dir):
+                shutil.rmtree(face_images_dir)
+                os.makedirs(face_images_dir, exist_ok=True)
+            
+            flash('All students and attendance records have been deleted successfully.', 'success')
+            return jsonify({'success': True, 'message': 'All students deleted successfully!'})
+        else:
+            return jsonify({'success': False, 'message': 'Error deleting students from database.'})
+            
+    except Exception as e:
+        logging.error(f"Delete all students error: {e}")
+        return jsonify({'success': False, 'message': 'Error deleting students.'})
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
