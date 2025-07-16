@@ -1,0 +1,90 @@
+Pasted--Facial-Attendance-System-This-project-is-a-web-based-facial-attendance-system-with-an-admin-p-1752672467394_1752672467395.txt
+
+# Facial Attendance System
+
+This project is a web-based facial attendance system with an admin panel, face enrollment, CSV export, and SMS integration.
+
+## Prerequisites
+
+*   [Python 3.8+](https://www.python.org/downloads/)
+*   [Visual Studio Code](https://code.visualstudio.com/)
+
+## Setup and Run in VS Code
+
+1.  **Download or Clone the Project**
+
+    *   Download the project files and unzip them.
+    *   Or, if you have Git installed, clone the repository:
+        ```bash
+        git clone <repository_url>
+        ```
+
+2.  **Open the Project in VS Code**
+
+    *   Open Visual Studio Code.
+    *   Go to `File > Open Folder...` and select the `facial_attendance_system` directory.
+
+3.  **Create a Virtual Environment**
+
+    *   Open the terminal in VS Code (`View > Terminal` or `Ctrl+` `).
+    *   Create a virtual environment:
+        ```bash
+        python -m venv venv
+        ```
+    *   Activate the virtual environment:
+        *   **Windows:**
+            ```bash
+            .\venv\Scripts\activate
+            ```
+        *   **macOS/Linux:**
+            ```bash
+            source venv/bin/activate
+            ```
+
+4.  **Install Dependencies**
+
+    *   Install the required libraries using the `requirements.txt` file:
+        ```bash
+        pip install -r requirements.txt
+        ```
+
+5.  **Run the Application**
+
+    *   In the VS Code terminal, run the main Flask application:
+        ```bash
+        python app.py
+        ```
+    *   You will see output indicating that the server is running, similar to this:
+        ```
+         * Running on http://127.0.0.1:5000/
+        ```
+    *   Open your web browser and go to `http://127.0.0.1:5000/` to access the application.
+
+## Admin Credentials
+
+*   **Username:** `admin`
+*   **Password:** `admin123`
+
+## Project Structure
+
+```
+facial_attendance_system/
+├── app.py                     # Main Flask application
+├── capture_face.py            # Face enrollment logic
+├── mark_attendance.py         # Face recognition and attendance marking
+├── register_student.py        # Student registration logic
+├── export_csv.py              # Logic for exporting attendance to CSV
+├── sms_service.py             # SMS integration (placeholder)
+├── requirements.txt           # Python dependencies
+├── README.md                  # This file
+├── database/
+│   └── students.db            # SQLite database (auto-created)
+├── face_data/                 # Saved face images (auto-created)
+├── templates/                 # HTML templates
+│   ├── login.html
+│   ├── dashboard.html
+│   ├── register.html
+│   └── capture.html
+└── static/
+    └── attendance_report.csv  # Generated CSV file (downloadable)
+```
