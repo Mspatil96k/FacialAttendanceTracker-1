@@ -103,6 +103,10 @@ The application follows a modular architecture with separate modules for:
 - SQLite database for simplicity and portability
 - File-based storage for face images
 - Environment variables for configuration
+- VS Code integration with debug configuration
+- Cross-platform startup scripts (Windows/macOS/Linux)
+- Virtual environment setup with dependency management
+- Complete local development guide with troubleshooting
 
 ### Database Structure
 - **students table**: Stores student information and face encodings

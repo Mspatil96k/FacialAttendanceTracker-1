@@ -8,6 +8,14 @@ from datetime import datetime
 import base64
 import io
 
+# Load environment variables for local development
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    # dotenv not available, use default environment variables
+    pass
+
 # Import our modules
 from database_init import init_database
 from register_student import register_new_student

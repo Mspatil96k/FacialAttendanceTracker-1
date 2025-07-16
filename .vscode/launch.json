@@ -1,0 +1,35 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Flask Development",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/app.py",
+            "env": {
+                "FLASK_ENV": "development",
+                "FLASK_DEBUG": "1",
+                "SESSION_SECRET": "facial_attendance_secret_key_2024"
+            },
+            "args": [],
+            "jinja": true,
+            "justMyCode": true,
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Python: Gunicorn",
+            "type": "python",
+            "request": "launch",
+            "module": "gunicorn",
+            "args": [
+                "--bind", "127.0.0.1:5000",
+                "--reload",
+                "main:app"
+            ],
+            "env": {
+                "SESSION_SECRET": "facial_attendance_secret_key_2024"
+            },
+            "console": "integratedTerminal"
+        }
+    ]
+}
