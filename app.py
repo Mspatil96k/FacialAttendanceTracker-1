@@ -133,6 +133,15 @@ def register_student():
             flash('Please fill in all required fields.', 'error')
             return redirect(url_for('register'))
         
+        # Validate and format phone number if provided
+        if phone:
+            from sms_service import format_phone_number
+            formatted_phone = format_phone_number(phone)
+            if not formatted_phone:
+                flash('Invalid phone number format. Please include country code (e.g., +1234567890).', 'error')
+                return redirect(url_for('register'))
+            phone = formatted_phone
+        
         success = register_new_student(name, student_id, email, phone)
         if success:
             flash('Student registered successfully! Now capture their face.', 'success')

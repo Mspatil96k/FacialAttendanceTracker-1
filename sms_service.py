@@ -11,7 +11,7 @@ def format_phone_number(phone_number):
         phone_number (str): Phone number in any format
     
     Returns:
-        str: Formatted phone number
+        str: Formatted phone number or None if invalid
     """
     if not phone_number:
         return None
@@ -19,16 +19,21 @@ def format_phone_number(phone_number):
     # Remove all non-digit characters
     digits = re.sub(r'\D', '', phone_number)
     
-    # If starts with country code, keep it
-    if digits.startswith('1') and len(digits) == 11:
-        return '+' + digits
-    elif digits.startswith('91') and len(digits) == 12:  # India
-        return '+' + digits
-    elif len(digits) == 10:  # Assume US/Canada
+    # Validate digit count and format accordingly
+    if len(digits) == 10:  # US/Canada format
         return '+1' + digits
-    else:
-        # Return as is with + prefix if not already there
+    elif len(digits) == 11 and digits.startswith('1'):  # US/Canada with country code
+        return '+' + digits
+    elif len(digits) == 10 and digits.startswith('9'):  # India without country code
+        return '+91' + digits
+    elif len(digits) == 12 and digits.startswith('91'):  # India with country code
+        return '+' + digits
+    elif len(digits) >= 10 and len(digits) <= 15:  # International format
         return '+' + digits if not phone_number.startswith('+') else phone_number
+    else:
+        # Invalid phone number
+        logging.warning(f"Invalid phone number format: {phone_number}")
+        return None
 
 def send_sms_notification(student_id, student_name, phone_number=None):
     """
@@ -62,6 +67,10 @@ def send_sms_notification(student_id, student_name, phone_number=None):
         
         # Format phone number for international format
         phone_number = format_phone_number(phone_number)
+        
+        if not phone_number:
+            logging.warning(f"Invalid phone number format for student {student_id}")
+            return False
         
         # Prepare SMS message
         current_time = datetime.now().strftime('%H:%M')
