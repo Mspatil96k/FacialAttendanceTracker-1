@@ -72,11 +72,12 @@ def send_sms_notification(student_id, student_name, phone_number=None):
             logging.warning(f"Invalid phone number format for student {student_id}")
             return False
         
-        # Prepare SMS message
+        # Prepare SMS message (optimized for Twilio free plan)
         current_time = datetime.now().strftime('%H:%M')
         current_date = datetime.now().strftime('%Y-%m-%d')
         
-        message = f"✅ Attendance marked successfully for {student_name} (ID: {student_id}) at {current_time} on {current_date}."
+        # Keep message short for free plan
+        message = f"Attendance marked for {student_name} at {current_time} on {current_date}. -Attendance System"
         
         # Send SMS using Twilio
         success = send_twilio_sms(phone_number, message, auth_token)
@@ -138,6 +139,7 @@ def send_twilio_sms(phone_number, message, auth_token):
     """
     try:
         from twilio.rest import Client
+        from twilio.base.exceptions import TwilioRestException
         
         account_sid = os.getenv('TWILIO_ACCOUNT_SID')
         from_number = os.getenv('TWILIO_PHONE_NUMBER')
@@ -150,15 +152,21 @@ def send_twilio_sms(phone_number, message, auth_token):
         client = Client(account_sid, auth_token)
         
         # Send SMS
-        message = client.messages.create(
+        message_obj = client.messages.create(
             body=message,
             from_=from_number,
             to=phone_number
         )
         
-        logging.info(f"Twilio SMS sent successfully to {phone_number}, SID: {message.sid}")
+        logging.info(f"Twilio SMS sent successfully to {phone_number}, SID: {message_obj.sid}")
         return True
         
+    except TwilioRestException as e:
+        if e.code == 21614:
+            logging.warning(f"Twilio Free Plan: Phone number {phone_number} is not verified. Only verified numbers can receive SMS on free plan.")
+        else:
+            logging.error(f"Twilio API error {e.code}: {e.msg}")
+        return False
     except Exception as e:
         logging.error(f"Twilio SMS error: {e}")
         return False

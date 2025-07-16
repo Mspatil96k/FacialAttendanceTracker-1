@@ -53,8 +53,10 @@ The application follows a modular architecture with separate modules for:
 - **Date Filtering**: Export records for specific date ranges
 
 ### 5. Notification System
-- **SMS Integration**: Optional SMS notifications for attendance marking
-- **Configurable**: Environment variable-based SMS service configuration
+- **SMS Integration**: Twilio SMS notifications for attendance marking
+- **Free Plan Support**: Optimized for Twilio's free plan with proper error handling
+- **Verified Numbers**: Supports Twilio's free plan limitation requiring verified phone numbers
+- **SMS Testing**: Built-in SMS test functionality in admin dashboard
 
 ## Data Flow
 

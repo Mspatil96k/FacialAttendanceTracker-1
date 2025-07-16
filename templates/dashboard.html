@@ -109,11 +109,15 @@
             </div>
             <div class="card-body">
                 <p class="text-muted">Test SMS functionality with Twilio integration</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> <strong>Twilio Free Plan:</strong> 
+                    You can only send SMS to verified phone numbers. Verify your number in the Twilio Console first.
+                </div>
                 <div class="row align-items-end">
                     <div class="col-md-6">
                         <label for="testPhone" class="form-label">Phone Number</label>
                         <input type="tel" class="form-control" id="testPhone" placeholder="+1234567890">
-                        <small class="form-text text-muted">Enter phone number with country code</small>
+                        <small class="form-text text-muted">Enter verified phone number with country code</small>
                     </div>
                     <div class="col-md-6">
                         <button type="button" class="btn btn-primary" onclick="testSMS()">
