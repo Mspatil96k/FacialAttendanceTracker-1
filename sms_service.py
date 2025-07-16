@@ -1,6 +1,34 @@
 import os
 import logging
+import re
 from datetime import datetime
+
+def format_phone_number(phone_number):
+    """
+    Format phone number to international format (+country_code)
+    
+    Args:
+        phone_number (str): Phone number in any format
+    
+    Returns:
+        str: Formatted phone number
+    """
+    if not phone_number:
+        return None
+    
+    # Remove all non-digit characters
+    digits = re.sub(r'\D', '', phone_number)
+    
+    # If starts with country code, keep it
+    if digits.startswith('1') and len(digits) == 11:
+        return '+' + digits
+    elif digits.startswith('91') and len(digits) == 12:  # India
+        return '+' + digits
+    elif len(digits) == 10:  # Assume US/Canada
+        return '+1' + digits
+    else:
+        # Return as is with + prefix if not already there
+        return '+' + digits if not phone_number.startswith('+') else phone_number
 
 def send_sms_notification(student_id, student_name, phone_number=None):
     """
@@ -15,17 +43,14 @@ def send_sms_notification(student_id, student_name, phone_number=None):
         bool: True if SMS sent successfully, False otherwise
     """
     try:
-        # Get SMS service configuration from environment
-        sms_api_key = os.getenv('SMS_API_KEY')
-        sms_enabled = os.getenv('SMS_ENABLED', 'false').lower() == 'true'
+        # Check if Twilio credentials are available
+        account_sid = os.getenv('TWILIO_ACCOUNT_SID')
+        auth_token = os.getenv('TWILIO_AUTH_TOKEN')
+        from_number = os.getenv('TWILIO_PHONE_NUMBER')
         
-        if not sms_enabled:
-            logging.info("SMS notifications are disabled")
+        if not all([account_sid, auth_token, from_number]):
+            logging.warning("Twilio credentials not configured - SMS disabled")
             return True
-        
-        if not sms_api_key:
-            logging.warning("SMS API key not configured")
-            return False
         
         # Get phone number if not provided
         if not phone_number:
@@ -35,14 +60,17 @@ def send_sms_notification(student_id, student_name, phone_number=None):
             logging.warning(f"No phone number available for student {student_id}")
             return False
         
+        # Format phone number for international format
+        phone_number = format_phone_number(phone_number)
+        
         # Prepare SMS message
         current_time = datetime.now().strftime('%H:%M')
         current_date = datetime.now().strftime('%Y-%m-%d')
         
-        message = f"Attendance marked for {student_name} (ID: {student_id}) at {current_time} on {current_date}."
+        message = f"✅ Attendance marked successfully for {student_name} (ID: {student_id}) at {current_time} on {current_date}."
         
-        # Send SMS using configured service
-        success = send_sms_via_api(phone_number, message, sms_api_key)
+        # Send SMS using Twilio
+        success = send_twilio_sms(phone_number, message, auth_token)
         
         if success:
             logging.info(f"SMS notification sent to {phone_number} for student {student_id}")
@@ -87,32 +115,39 @@ def send_sms_via_api(phone_number, message, api_key):
         logging.error(f"Error in SMS API call: {e}")
         return False
 
-def send_twilio_sms(phone_number, message, api_key):
+def send_twilio_sms(phone_number, message, auth_token):
     """
     Send SMS using Twilio API
     
     Args:
         phone_number (str): Recipient phone number
         message (str): SMS message
-        api_key (str): Twilio API key
+        auth_token (str): Twilio auth token
     
     Returns:
         bool: True if sent successfully, False otherwise
     """
     try:
-        # Placeholder for Twilio implementation
-        # In real implementation, you would use Twilio's Python SDK
+        from twilio.rest import Client
         
         account_sid = os.getenv('TWILIO_ACCOUNT_SID')
-        auth_token = api_key
         from_number = os.getenv('TWILIO_PHONE_NUMBER')
         
         if not all([account_sid, auth_token, from_number]):
             logging.error("Twilio configuration incomplete")
             return False
         
-        # Mock implementation - replace with actual Twilio SDK calls
-        logging.info(f"Would send Twilio SMS to {phone_number}: {message}")
+        # Initialize Twilio client
+        client = Client(account_sid, auth_token)
+        
+        # Send SMS
+        message = client.messages.create(
+            body=message,
+            from_=from_number,
+            to=phone_number
+        )
+        
+        logging.info(f"Twilio SMS sent successfully to {phone_number}, SID: {message.sid}")
         return True
         
     except Exception as e:
@@ -216,10 +251,6 @@ def send_attendance_notification(student_id, student_name):
         bool: True if notification sent successfully, False otherwise
     """
     try:
-        # Check if SMS notifications are enabled
-        if not os.getenv('SMS_ENABLED', 'false').lower() == 'true':
-            return True
-        
         # Get student phone number
         phone_number = get_student_phone(student_id)
         

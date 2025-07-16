@@ -100,6 +100,33 @@
     </div>
 </div>
 
+<!-- SMS Test Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-sms"></i> SMS Test</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Test SMS functionality with Twilio integration</p>
+                <div class="row align-items-end">
+                    <div class="col-md-6">
+                        <label for="testPhone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="testPhone" placeholder="+1234567890">
+                        <small class="form-text text-muted">Enter phone number with country code</small>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-primary" onclick="testSMS()">
+                            <i class="fas fa-paper-plane"></i> Send Test SMS
+                        </button>
+                    </div>
+                </div>
+                <div id="smsResult" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Recent Attendance -->
 <div class="row">
     <div class="col-12">
@@ -144,4 +171,41 @@
         </div>
     </div>
 </div>
+
+<script>
+async function testSMS() {
+    const phoneNumber = document.getElementById('testPhone').value;
+    const resultDiv = document.getElementById('smsResult');
+    
+    if (!phoneNumber) {
+        resultDiv.innerHTML = '<div class="alert alert-warning">Please enter a phone number</div>';
+        return;
+    }
+    
+    try {
+        resultDiv.innerHTML = '<div class="alert alert-info">Sending test SMS...</div>';
+        
+        const response = await fetch('/test_sms', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                phone_number: phoneNumber
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            resultDiv.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle"></i> ${result.message}</div>`;
+        } else {
+            resultDiv.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> ${result.message}</div>`;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        resultDiv.innerHTML = '<div class="alert alert-danger">Error sending test SMS</div>';
+    }
+}
+</script>
 {% endblock %}

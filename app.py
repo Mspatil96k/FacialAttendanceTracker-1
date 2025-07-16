@@ -261,5 +261,28 @@ def students():
         flash('Error loading students data.', 'error')
         return redirect(url_for('dashboard'))
 
+@app.route('/test_sms', methods=['POST'])
+@login_required
+def test_sms():
+    """Test SMS functionality"""
+    try:
+        data = request.get_json()
+        phone_number = data.get('phone_number')
+        
+        if not phone_number:
+            return jsonify({'success': False, 'message': 'Phone number is required'})
+        
+        from sms_service import send_sms_notification
+        success = send_sms_notification('TEST001', 'Test Student', phone_number)
+        
+        if success:
+            return jsonify({'success': True, 'message': 'Test SMS sent successfully!'})
+        else:
+            return jsonify({'success': False, 'message': 'Failed to send SMS. Check Twilio configuration.'})
+            
+    except Exception as e:
+        logging.error(f"Test SMS error: {e}")
+        return jsonify({'success': False, 'message': 'Error sending test SMS'})
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
