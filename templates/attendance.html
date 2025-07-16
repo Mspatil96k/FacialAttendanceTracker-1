@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - Facial Attendance System{% endblock %}
+
+{% block head %}
+<style>
+    #videoContainer {
+        position: relative;
+        display: inline-block;
+    }
+    
+    #preview {
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        background: #000;
+    }
+    
+    .face-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid #007bff;
+        border-radius: 8px;
+        width: 250px;
+        height: 250px;
+        opacity: 0.7;
+        pointer-events: none;
+    }
+    
+    .face-overlay.success {
+        border-color: #28a745;
+    }
+    
+    .face-overlay.error {
+        border-color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-camera"></i> Mark Attendance with Face Recognition</h4>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <div id="videoContainer">
+                        <video id="preview" width="640" height="480" autoplay muted></video>
+                        <div class="face-overlay" id="faceOverlay"></div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <button id="startCamera" class="btn btn-primary">
+                            <i class="fas fa-video"></i> Start Camera
+                        </button>
+                        <button id="markAttendance" class="btn btn-success" disabled>
+                            <i class="fas fa-check"></i> Mark Attendance
+                        </button>
+                        <button id="stopCamera" class="btn btn-danger" disabled>
+                            <i class="fas fa-stop"></i> Stop Camera
+                        </button>
+                    </div>
+                    
+                    <div id="status" class="mt-3"></div>
+                    <div id="attendanceResult" class="mt-3"></div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-info bg-opacity-10 rounded">
+                            <h6><i class="fas fa-info-circle"></i> Instructions</h6>
+                            <ul class="mb-0">
+                                <li>Click "Start Camera" to begin</li>
+                                <li>Position your face within the blue overlay</li>
+                                <li>Ensure good lighting and look directly at camera</li>
+                                <li>Click "Mark Attendance" when ready</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-success bg-opacity-10 rounded">
+                            <h6><i class="fas fa-clock"></i> Today's Attendance</h6>
+                            <div id="todayCount">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Attendance -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-list"></i> Recent Attendance (Today)</h5>
+            </div>
+            <div class="card-body">
+                <div id="recentAttendance">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden canvas for image processing -->
+<canvas id="canvas" style="display: none;"></canvas>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let video = document.getElementById('preview');
+let canvas = document.getElementById('canvas');
+let context = canvas.getContext('2d');
+let startBtn = document.getElementById('startCamera');
+let markBtn = document.getElementById('markAttendance');
+let stopBtn = document.getElementById('stopCamera');
+let status = document.getElementById('status');
+let attendanceResult = document.getElementById('attendanceResult');
+let faceOverlay = document.getElementById('faceOverlay');
+let stream = null;
+
+startBtn.addEventListener('click', startCamera);
+markBtn.addEventListener('click', markAttendance);
+stopBtn.addEventListener('click', stopCamera);
+
+// Load today's attendance count on page load
+loadTodayAttendance();
+loadRecentAttendance();
+
+async function startCamera() {
+    try {
+        showStatus('Starting camera...', 'info');
+        
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { width: 640, height: 480 } 
+        });
+        
+        video.srcObject = stream;
+        video.play();
+        
+        startBtn.disabled = true;
+        markBtn.disabled = false;
+        stopBtn.disabled = false;
+        
+        showStatus('Camera ready. Position your face and click "Mark Attendance".', 'success');
+    } catch (err) {
+        console.error('Error accessing camera:', err);
+        showStatus('Error accessing camera. Please ensure camera permissions are granted.', 'error');
+    }
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        stream = null;
+    }
+    
+    startBtn.disabled = false;
+    markBtn.disabled = true;
+    stopBtn.disabled = true;
+    
+    showStatus('Camera stopped.', 'info');
+    faceOverlay.className = 'face-overlay';
+}
+
+async function markAttendance() {
+    if (!stream) {
+        showStatus('Camera not started', 'error');
+        return;
+    }
+    
+    try {
+        showStatus('Recognizing face...', 'info');
+        markBtn.disabled = true;
+        faceOverlay.className = 'face-overlay';
+        
+        // Capture image
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        let imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send to server for recognition
+        const response = await fetch('/mark_attendance', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image_data: imageData
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showStatus('Attendance marked successfully!', 'success');
+            showAttendanceResult(result, 'success');
+            faceOverlay.className = 'face-overlay success';
+            
+            // Reload recent attendance
+            loadRecentAttendance();
+            loadTodayAttendance();
+        } else {
+            showStatus('Failed: ' + result.message, 'error');
+            showAttendanceResult(result, 'error');
+            faceOverlay.className = 'face-overlay error';
+        }
+        
+        markBtn.disabled = false;
+        
+    } catch (error) {
+        console.error('Error marking attendance:', error);
+        showStatus('Error processing attendance. Please try again.', 'error');
+        markBtn.disabled = false;
+        faceOverlay.className = 'face-overlay error';
+    }
+}
+
+function showStatus(message, type) {
+    status.className = `alert alert-${type === 'error' ? 'danger' : type === 'success' ? 'success' : 'info'}`;
+    status.textContent = message;
+    status.style.display = 'block';
+}
+
+function showAttendanceResult(result, type) {
+    let html = '';
+    
+    if (type === 'success' && result.student) {
+        html = `
+            <div class="alert alert-success">
+                <h6><i class="fas fa-check-circle"></i> Attendance Marked</h6>
+                <p><strong>Student:</strong> ${result.student.name}</p>
+                <p><strong>ID:</strong> ${result.student.student_id}</p>
+                <p><strong>Time:</strong> ${result.time}</p>
+                <p><strong>Confidence:</strong> ${(result.confidence * 100).toFixed(1)}%</p>
+            </div>
+        `;
+    } else {
+        html = `
+            <div class="alert alert-danger">
+                <h6><i class="fas fa-times-circle"></i> Attendance Failed</h6>
+                <p>${result.message}</p>
+            </div>
+        `;
+    }
+    
+    attendanceResult.innerHTML = html;
+}
+
+async function loadTodayAttendance() {
+    try {
+        // This would need an API endpoint to get today's count
+        // For now, just show a placeholder
+        document.getElementById('todayCount').innerHTML = '<p>Check dashboard for detailed statistics</p>';
+    } catch (error) {
+        console.error('Error loading today attendance:', error);
+    }
+}
+
+async function loadRecentAttendance() {
+    try {
+        // This would need an API endpoint to get recent attendance
+        // For now, show a message to check dashboard
+        document.getElementById('recentAttendance').innerHTML = `
+            <div class="text-center">
+                <p class="text-muted">View detailed attendance records in the dashboard</p>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                </a>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error loading recent attendance:', error);
+    }
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', stopCamera);
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Register Student - Facial Attendance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-user-plus"></i> Register New Student</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('register_student') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name *</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="text" class="form-control" id="name" name="name" required
+                                   placeholder="Enter student's full name">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="student_id" class="form-label">Student ID *</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                            <input type="text" class="form-control" id="student_id" name="student_id" required
+                                   placeholder="Enter unique student ID">
+                        </div>
+                        <div class="form-text">This must be unique for each student</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address *</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                            <input type="email" class="form-control" id="email" name="email" required
+                                   placeholder="Enter email address">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                            <input type="tel" class="form-control" id="phone" name="phone"
+                                   placeholder="Enter phone number (optional)">
+                        </div>
+                        <div class="form-text">Used for SMS notifications (optional)</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Register Student
+                        </button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </form>
+                
+                <div class="mt-4 p-3 bg-info bg-opacity-10 rounded">
+                    <h6><i class="fas fa-info-circle"></i> Next Step</h6>
+                    <p class="mb-0">After registration, you'll be redirected to capture the student's face for recognition.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
